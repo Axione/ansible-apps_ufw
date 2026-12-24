@@ -3,15 +3,44 @@
   hosts: all
   become: true
   any_errors_fatal: true
+  gather_facts: false
 
-  vars:
-    ufw_docker: true
-    ufw_icmp_check_disable: true
-    ufw_before_rules:
-      - "-A ufw-before-input -p tcp --dport 80 -i eth0 -m state --state NEW -m recent --set"
-      - "-A ufw-before-input -p tcp --dport 80 -i eth0 -m state --state NEW -m recent --update --seconds 2 --hitcount 20 -j DROP"
+  pre_tasks:
+    - name: Get minimal facts
+      ansible.builtin.setup:
+        gather_subset:
+          - '!all'
+          - distribution
+          - virtualization_type
+
+    # The test images have no package list. Here and not in prepare.yml, which would be one more playbook to start
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 600
+      register: __apt_update
+      until: __apt_update is succeeded
+      retries: 3
+      delay: 10
+      changed_when: false
+      when: ansible_facts.os_family == 'Debian'
 
   tasks:
     - name: Include role
       ansible.builtin.include_role:
         name: ansible-apps_ufw
+      vars:
+        ufw_rules:
+          - from_ip: 127.0.0.1/8
+            rule: allow
+            comment: Allow localhost
+          - from_ip: 0.0.0.0/0
+            to_port: 22
+            proto: tcp
+            rule: allow
+            comment: ssh
+        ufw_docker: true
+        ufw_before_rules:
+          - -A ufw-before-input -p tcp --dport 4242 -j ACCEPT
+        ufw_before_nat_rules:
+          - -A POSTROUTING -s 10.99.99.0/24 -j MASQUERADE

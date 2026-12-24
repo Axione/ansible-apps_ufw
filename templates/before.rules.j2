@@ -13,11 +13,16 @@
 *nat
 :PREROUTING ACCEPT [0:0]
 :POSTROUTING ACCEPT [0:0]
+# ufw reload empties these chains but not the ones of the system: a rule added there would be duplicated at each reload.
+# /etc/ufw/before.init sends the traffic to them
+:ufw-nat-PREROUTING - [0:0]
+:ufw-nat-POSTROUTING - [0:0]
+:ufw-nat-OUTPUT - [0:0]
 # End required lines
 
 ## Custom ufw_before_nat_rules
 {% for value in ufw_before_nat_rules %}
-{{ value }}
+{{ value | regex_replace('^(-[AI]|--append|--insert) +(PREROUTING|POSTROUTING|OUTPUT)\\b', '\\1 ufw-nat-\\2') }}
 {% endfor %}
 
 # don't delete the 'COMMIT' line or these rules won't be processed
@@ -43,7 +48,7 @@ COMMIT
 
 # drop INVALID packets (logs these in loglevel medium and higher)
 -A ufw-before-input -m conntrack --ctstate INVALID -j ufw-logging-deny
-{% if ufw_icmp_check_disable is sameas false %}
+{% if not ufw_icmp_check_disable | bool %}
 -A ufw-before-input -m conntrack --ctstate INVALID -j DROP
 {% endif %}
 
@@ -52,7 +57,7 @@ COMMIT
 -A ufw-before-input -p icmp --icmp-type time-exceeded -j ACCEPT
 -A ufw-before-input -p icmp --icmp-type parameter-problem -j ACCEPT
 -A ufw-before-input -p icmp --icmp-type echo-request -j ACCEPT
-{% if ufw_icmp_check_disable is sameas true %}
+{% if ufw_icmp_check_disable | bool %}
 -A ufw-before-input -p icmp -j ACCEPT
 {% endif %}
 -A ufw-before-output -p icmp --icmp-type timestamp-reply -j DROP

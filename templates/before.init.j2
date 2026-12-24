@@ -1,0 +1,10 @@
+#!/bin/sh
+{{ ansible_managed | comment }}
+# Run by ufw before it loads its rules: sends the NAT traffic to the chains of before.rules, once only
+set -e
+
+[ "$1" = start ] || exit 0
+for chain in PREROUTING POSTROUTING OUTPUT; do
+  iptables -w -t nat -N "ufw-nat-$chain" 2> /dev/null || true
+  iptables -w -t nat -C "$chain" -j "ufw-nat-$chain" 2> /dev/null || iptables -w -t nat -A "$chain" -j "ufw-nat-$chain"
+done
