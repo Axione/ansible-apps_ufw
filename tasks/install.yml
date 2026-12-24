@@ -31,8 +31,10 @@
   retries: 12
   delay: 10
   until: __pkg_result is success
+  # In check mode, EPEL is not really installed: the package cannot be found
+  when: not (ansible_check_mode and not (epel_repo.stat | default({})).exists | default(true))
 
 # In check mode, nothing can be configured before the first install
 - name: "Configure ufw"
   ansible.builtin.include_tasks: configure.yml
-  when: not (ansible_check_mode and __pkg_result is changed)
+  when: not (ansible_check_mode and (__pkg_result is changed or __pkg_result is skipped))

@@ -20,6 +20,17 @@
       ansible.builtin.command: ufw reload
       changed_when: false
 
+    - name: Read the NAT rules
+      ansible.builtin.command: iptables -t nat -S
+      register: __ufw_nat
+      changed_when: false
+
+    - name: Check a reload does not duplicate the NAT rules
+      ansible.builtin.assert:
+        that:
+          - __ufw_nat.stdout | regex_findall('10.99.99.0/24') | length == 1
+          - __ufw_nat.stdout | regex_findall('-A POSTROUTING -j ufw-nat-POSTROUTING') | length == 1
+
     - name: Read firewall status
       ansible.builtin.command: ufw status verbose
       register: __ufw_status

@@ -42,3 +42,5 @@
         ufw_docker: true
         ufw_before_rules:
           - -A ufw-before-input -p tcp --dport 4242 -j ACCEPT
+        ufw_before_nat_rules:
+          - -A POSTROUTING -s 10.99.99.0/24 -j MASQUERADE

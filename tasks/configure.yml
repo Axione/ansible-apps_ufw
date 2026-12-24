@@ -77,6 +77,16 @@
     to_port: "{{ item.to_port | default(omit) }}"
   loop: "{{ ufw_rules }}"
 
+- name: "Send the NAT traffic to the chains of the role"
+  ansible.builtin.template:
+    src: "before.init.j2"
+    dest: "/etc/ufw/before.init"
+    owner: "root"
+    group: "root"
+    mode: "0750"
+  when: ufw_before_nat_rules | length > 0
+  notify: Reload ufw
+
 - name: "Configuring before rules"
   ansible.builtin.template:
     src: "before.rules.j2"

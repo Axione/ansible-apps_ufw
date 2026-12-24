@@ -75,6 +75,8 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 ### Notes
 
+> The rules of `ufw_before_nat_rules` go to dedicated chains (`ufw-nat-PREROUTING`, `ufw-nat-POSTROUTING`, `ufw-nat-OUTPUT`), emptied at each `ufw reload`. `/etc/ufw/before.init` sends the traffic to them. The rules added by a previous version of the role stay in the kernel until the next reboot.
+>
 > With `IPV6: "no"` (default), UFW blocks all IPv6 traffic, except on the loopback: on a host reached over IPv6, set it to `"yes"` first.
 >
 > A rule removed from `ufw_rules` is not removed from the host: keep it with `delete: true`.
