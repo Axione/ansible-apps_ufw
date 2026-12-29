@@ -7,6 +7,17 @@
   notify: Reload ufw
   when: ufw_manage_config | bool
 
+# Read at each start of ufw, after /etc/sysctl.d: these values win
+- name: "Configuring kernel parameters"
+  ansible.builtin.lineinfile:
+    path: "{{ ufw_sysctl_file }}"
+    regexp: "^#?\\s*{{ item.key | regex_escape }}\\s*="
+    line: "{{ item.key }}={{ item.value }}"
+  loop: "{{ ufw_sysctl | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+  notify: Reload ufw
+
 - name: "REDHAT | Fix systemd starting failure"
   when: ansible_facts.os_family in ["RedHat", "Rocky", "OracleLinux"]
   block:

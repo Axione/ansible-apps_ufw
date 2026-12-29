@@ -20,6 +20,18 @@
       ansible.builtin.command: ufw reload
       changed_when: false
 
+    - name: Check ufw sets the kernel parameters
+      ansible.builtin.command: sysctl -n net.ipv4.conf.all.log_martians net.ipv4.conf.default.log_martians
+      register: __ufw_sysctl
+      changed_when: false
+      failed_when: __ufw_sysctl.stdout_lines != ['1', '1']
+
+    - name: Check each kernel parameter is written once
+      ansible.builtin.command: grep -c log_martians /etc/ufw/sysctl.conf
+      register: __ufw_sysctl_file
+      changed_when: false
+      failed_when: __ufw_sysctl_file.stdout != '2'
+
     - name: Read the NAT rules
       ansible.builtin.command: iptables -t nat -S
       register: __ufw_nat

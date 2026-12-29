@@ -86,6 +86,8 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 | `ufw_manage_config` | `true` | Whether to template ufw_config into ufw_config_file at all — if false, the role installs/enables UFW and applies rules but leaves /etc/default/ufw untouched. |
 | `ufw_config_file` | `/etc/default/ufw` | Destination path for the main UFW defaults file. |
 | `ufw_config` | see defaults (dict) | Content of /etc/default/ufw: IPV6 (no), DEFAULT_INPUT_POLICY (DROP), DEFAULT_OUTPUT_POLICY (ACCEPT), DEFAULT_FORWARD_POLICY (DROP), DEFAULT_APPLICATION_POLICY (SKIP), MANAGE_BUILTINS (no), IPT_SYSCTL (/etc/ufw/sysctl.conf), IPT_MODULES (empty). |
+| `ufw_sysctl` | `{}` | Kernel parameters set by ufw, for example `net/ipv4/conf/all/log_martians: 1`. Only the listed keys are changed. |
+| `ufw_sysctl_file` | `/etc/ufw/sysctl.conf` | File of these parameters, the one of `IPT_SYSCTL` in `ufw_config`. |
 
 ### Before/after rules
 
@@ -104,6 +106,8 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 > The rules of `ufw_before_nat_rules` go to dedicated chains (`ufw-nat-PREROUTING`, `ufw-nat-POSTROUTING`, `ufw-nat-OUTPUT`), emptied at each `ufw reload`. `/etc/ufw/before.init` sends the traffic to them. The rules added by a previous version of the role stay in the kernel until the next reboot.
 >
 > With `IPV6: "no"` (default), UFW blocks all IPv6 traffic, except on the loopback: on a host reached over IPv6, set it to `"yes"` first.
+>
+> ufw sets the parameters of `/etc/ufw/sysctl.conf` at each start and reload, over those of `/etc/sysctl.d`: the file of the package disables `log_martians`, whatever a hardening role has set. Use `ufw_sysctl` to change it. A key removed from the variable keeps its last value in the file.
 >
 > A rule removed from `ufw_rules` is not removed from the host: keep it with `delete: true`.
 >
@@ -124,6 +128,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 {{ ufw_config_file }}
 /etc/ufw/before.rules
 /etc/ufw/after.rules
+/etc/ufw/sysctl.conf    (keys of ufw_sysctl)
 
 ```
 
@@ -137,7 +142,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 | Handler | Description |
 |---------|--------------|
-| `Reload ufw` | Reloads the firewall when `/etc/default/ufw`, `before.rules` or `after.rules` changes. |
+| `Reload ufw` | Reloads the firewall when `/etc/default/ufw`, `before.rules`, `after.rules` or `sysctl.conf` changes. |
 | `Restart ufw` | Restarts the ufw systemd service — notified when the service is (re)started/enabled on RedHat-family hosts. |
 
 ## Examples
