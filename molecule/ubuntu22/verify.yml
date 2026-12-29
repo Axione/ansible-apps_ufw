@@ -31,6 +31,12 @@
           - __ufw_nat.stdout | regex_findall('10.99.99.0/24') | length == 1
           - __ufw_nat.stdout | regex_findall('-A POSTROUTING -j ufw-nat-POSTROUTING') | length == 1
 
+    - name: Check every rule is there, in the order of the list
+      ansible.builtin.command: ufw show added
+      register: __ufw_added
+      changed_when: false
+      failed_when: __ufw_added.stdout is not search("127.0.0.0/8 comment 'Allow localhost'\nufw allow 22/tcp comment 'ssh'")
+
     - name: Read firewall status
       ansible.builtin.command: ufw status verbose
       register: __ufw_status

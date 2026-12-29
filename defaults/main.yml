@@ -11,6 +11,10 @@ ufw_rules: []
 #  - { from_ip: "127.0.0.1/8", rule: allow, comment: "Allow localhost" }
 #  - { from_ip: "0.0.0.0/0", to_port: 22, proto: "tcp", rule: "allow", comment: "bastion / ssh" }
 
+# true: whole list in one task, with the ufw_apply module of the role
+# false: one task for each rule, with community.general.ufw (about one second for each rule)
+ufw_rules_batch: true
+
 ### Manage config
 ufw_start_service: true
 ufw_manage_config: true

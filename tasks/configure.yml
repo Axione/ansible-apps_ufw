@@ -54,7 +54,14 @@
       failed_when: false
       when: __ufw_service is changed
 
-- name: "Applying rules"
+- name: "Applying rules in one task"
+  ufw_apply:
+    rules: "{{ ufw_rules }}"
+  when:
+    - ufw_rules_batch | bool
+    - ufw_rules | length > 0
+
+- name: "Applying rules one by one"
   community.general.ufw:
     comment: "{{ item.comment | default(omit) }}"
     default: "{{ item.default | default(omit) }}"
@@ -76,6 +83,7 @@
     to_ip: "{{ item.to_ip | default(omit) }}"
     to_port: "{{ item.to_port | default(omit) }}"
   loop: "{{ ufw_rules }}"
+  when: not (ufw_rules_batch | bool)
 
 - name: "Send the NAT traffic to the chains of the role"
   ansible.builtin.template:

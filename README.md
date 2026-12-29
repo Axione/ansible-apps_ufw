@@ -75,7 +75,8 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 | Variable | Default | Description |
 |----------|---------|--------------|
-| `ufw_rules` | `[]` | List of rule dicts passed almost 1:1 to community.general.ufw (comment, delete, direction, from_ip, from_port, insert, interface, log, name, proto, route, rule, to_ip, to_port, ...) — every supported ufw module parameter is wired through with \| default(omit), so any combination the module itself supports can be expressed. |
+| `ufw_rules` | `[]` | List of rule dicts, applied in order, with the options of `community.general.ufw` (comment, delete, direction, from_ip, from_port, insert, interface, interface_in, interface_out, log, name, proto, route, rule, to_ip, to_port, ...). An unknown key is an error (ignored when `ufw_rules_batch` is false). |
+| `ufw_rules_batch` | `true` | Apply the whole list in one task, with the `ufw_apply` module of the role. `false`: one task for each rule, with `community.general.ufw`. |
 
 ### Manage config
 
@@ -98,6 +99,8 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 
 ### Notes
 
+> By default, the rules are applied in one task by the `ufw_apply` module of the role (`library/`). `community.general.ufw` runs the same ufw commands, but takes about one second for each rule: set `ufw_rules_batch: false` to go back to it.
+>
 > The rules of `ufw_before_nat_rules` go to dedicated chains (`ufw-nat-PREROUTING`, `ufw-nat-POSTROUTING`, `ufw-nat-OUTPUT`), emptied at each `ufw reload`. `/etc/ufw/before.init` sends the traffic to them. The rules added by a previous version of the role stay in the kernel until the next reboot.
 >
 > With `IPV6: "no"` (default), UFW blocks all IPv6 traffic, except on the loopback: on a host reached over IPv6, set it to `"yes"` first.
