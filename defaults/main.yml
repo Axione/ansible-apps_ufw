@@ -29,6 +29,12 @@ ufw_config:
   IPT_SYSCTL: /etc/ufw/sysctl.conf
   IPT_MODULES: ""
 
+# Kernel parameters set by ufw at each start, they replace those of /etc/sysctl.d. Only the listed keys are changed
+ufw_sysctl_file: /etc/ufw/sysctl.conf
+ufw_sysctl: {}
+#  net/ipv4/conf/all/log_martians: 1
+#  net/ipv4/conf/default/log_martians: 1
+
 ### before and after rules
 # docker iptables special rules
 ufw_docker: false
