@@ -49,6 +49,12 @@
       changed_when: false
       failed_when: __ufw_added.stdout is not search("127.0.0.0/8 comment 'Allow localhost'\nufw allow 22/tcp comment 'ssh'")
 
+    - name: Check the rules of the EPEL package are removed
+      ansible.builtin.assert:
+        that:
+          - "'ufw allow SSH' not in __ufw_added.stdout_lines"
+          - "'mDNS' not in __ufw_added.stdout"
+
     - name: Read firewall status
       ansible.builtin.command: ufw status verbose
       register: __ufw_status

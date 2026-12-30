@@ -11,7 +11,18 @@
       ansible.builtin.rpm_key:
         key: "{{ ufw_epel_key_url }}"
         state: present
-      when: not epel_repo.stat.exists
+      when:
+        - not epel_repo.stat.exists
+        - ansible_facts.distribution_major_version | int < 10
+
+    # Rocky and Red Hat 10 have an OpenPGP v6 key in the rpm database: gpg cannot read it, and rpm_key fails for every key
+    - name: "REDHAT 10+ | Import EPEL GPG key"
+      ansible.builtin.command:
+        argv: [rpmkeys, --import, "{{ ufw_epel_key_url }}"]
+      changed_when: true
+      when:
+        - not epel_repo.stat.exists
+        - ansible_facts.distribution_major_version | int >= 10
 
     - name: "REDHAT | Installing epel-release"
       ansible.builtin.dnf:

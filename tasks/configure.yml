@@ -65,9 +65,48 @@
       failed_when: false
       when: __ufw_service is changed
 
+# After the rules of the list: the access is never cut. No "when": the facts of an earlier call of the role would stay
+- name: "REDHAT | Find the rules of the package to remove"
+  ansible.builtin.set_fact:
+    __ufw_package_rules: "{{ __rules | rejectattr('name', 'in', __used + ([] if __ssh | trim | bool else ['SSH'])) | list if __remove | bool else [] }}"
+    __ufw_ssh_opened: "{{ not __remove | bool or 'SSH' in __used or __ssh | trim | bool }}"
+  vars:
+    __remove: "{{ ufw_remove_package_rules | bool and ufw_rules | length > 0 and ansible_facts.os_family == 'RedHat' }}"
+    __rules:
+      - {rule: allow, name: SSH, delete: true}
+      - {rule: allow, name: mDNS, to_ip: 224.0.0.251, delete: true}
+      - {rule: allow, name: mDNS, to_ip: "ff02::fb", delete: true}
+    # An application profile chosen in the list stays. ufw ignores the case of the names
+    __names: "{{ ufw_rules | selectattr('name', 'defined') | map(attribute='name') | map('lower') | list }}"
+    __used: "{{ (['SSH'] if 'ssh' in __names else []) + (['mDNS'] if 'mdns' in __names else []) }}"
+    __ipv6: "{{ not ufw_manage_config | bool or ufw_config.IPV6 | default('yes') | bool }}"
+    # True when the list lets SSH in: port 22 or every port, on every address of the host, not only on the loopback, and also
+    # over IPv6 when ufw manages it. In doubt, the rule of the package is kept
+    __ssh: >-
+      {% set ns = namespace(v4=false, v6=false) %}
+      {% for r in ufw_rules
+         if r.rule | default('') in ['allow', 'limit'] and not r.delete | default(false) | bool and not r.route | default(false) | bool
+         and r.name is not defined and r.from_port is not defined and r.direction | default('in') in ['in', 'incoming']
+         and r.interface | default('') != 'lo' and r.interface_in | default('') != 'lo' and r.interface_out is not defined
+         and r.proto | default('any') in ['any', 'tcp']
+         and r.to_ip | default('any') in ['any', '0.0.0.0/0', '::/0'] and not r.from_ip | default('any') is match('(127\\.|::1(/|$))')
+         and (r.to_port | default('22') | string) is search('(^|,)22(,|$)') %}
+      {% set ips = r.from_ip | default('any') ~ r.to_ip | default('any') %}
+      {% if ':' not in ips %}{% set ns.v4 = true %}{% endif %}
+      {% if '.' not in ips %}{% set ns.v6 = true %}{% endif %}
+      {% endfor %}
+      {{ ns.v4 and (ns.v6 or not __ipv6 | bool) }}
+
+- name: "REDHAT | The SSH rule of the package is kept"
+  ansible.builtin.debug:
+    msg: >-
+      No rule of ufw_rules clearly opens the port 22 on every address of the host{{ ', IPv6 included' if ufw_config.IPV6 | default('yes') | bool else '' }}:
+      the rule 'allow SSH' of the package, open to everybody, is kept.
+  when: not __ufw_ssh_opened | bool
+
 - name: "Applying rules in one task"
   ufw_apply:
-    rules: "{{ ufw_rules }}"
+    rules: "{{ ufw_rules + __ufw_package_rules }}"
   when:
     - ufw_rules_batch | bool
     - ufw_rules | length > 0
@@ -93,8 +132,16 @@
     rule: "{{ item.rule | default(omit) }}"
     to_ip: "{{ item.to_ip | default(omit) }}"
     to_port: "{{ item.to_port | default(omit) }}"
-  loop: "{{ ufw_rules }}"
-  when: not (ufw_rules_batch | bool)
+  # Not a "when": Ansible checks it for each rule, which takes 20 seconds for 30 rules with a large inventory
+  loop: "{{ [] if ufw_rules_batch | bool else ufw_rules }}"
+
+# With the module of the role: in check mode, community.general.ufw always reports a change for a rule already deleted
+- name: "REDHAT | Remove the rules of the package"
+  ufw_apply:
+    rules: "{{ __ufw_package_rules }}"
+  when:
+    - not ufw_rules_batch | bool
+    - __ufw_package_rules | length > 0
 
 - name: "Send the NAT traffic to the chains of the role"
   ansible.builtin.template:
