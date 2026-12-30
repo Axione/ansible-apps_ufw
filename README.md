@@ -77,6 +77,7 @@ See [variables](/defaults/main.yml) for the full list with raw defaults.
 |----------|---------|--------------|
 | `ufw_rules` | `[]` | List of rule dicts, applied in order, with the options of `community.general.ufw` (comment, delete, direction, from_ip, from_port, insert, interface, interface_in, interface_out, log, name, proto, route, rule, to_ip, to_port, ...). An unknown key is an error (ignored when `ufw_rules_batch` is false). |
 | `ufw_rules_batch` | `true` | Apply the whole list in one task, with the `ufw_apply` module of the role. `false`: one task for each rule, with `community.general.ufw`. |
+| `ufw_remove_package_rules` | `true` | RedHat family: remove the rules shipped by the EPEL package (`allow SSH` from anywhere, `allow to 224.0.0.251 app mDNS`, and its IPv6 equivalent) once `ufw_rules` is applied. Nothing is removed when `ufw_rules` is empty; the SSH rule is kept, with a message, when no rule of the list clearly opens the port 22 (a rule on the loopback or with `to_ip` does not count, and with `IPV6: "yes"` a rule must also cover IPv6); a profile used in the list is kept. |
 
 ### Manage config
 

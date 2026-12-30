@@ -15,6 +15,10 @@ ufw_rules: []
 # false: one task for each rule, with community.general.ufw (about one second for each rule)
 ufw_rules_batch: true
 
+# RedHat family: the EPEL package comes with its own rules, "allow SSH" from anywhere and mDNS. Removed after ufw_rules is
+# applied. The SSH one is kept, with a message, when no rule of ufw_rules clearly opens the port 22 on every address of the host
+ufw_remove_package_rules: true
+
 ### Manage config
 ufw_start_service: true
 ufw_manage_config: true
