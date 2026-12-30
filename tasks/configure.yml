@@ -93,8 +93,8 @@
     rule: "{{ item.rule | default(omit) }}"
     to_ip: "{{ item.to_ip | default(omit) }}"
     to_port: "{{ item.to_port | default(omit) }}"
-  loop: "{{ ufw_rules }}"
-  when: not (ufw_rules_batch | bool)
+  # Not a "when": Ansible checks it for each rule, which takes 20 seconds for 30 rules with a large inventory
+  loop: "{{ [] if ufw_rules_batch | bool else ufw_rules }}"
 
 - name: "Send the NAT traffic to the chains of the role"
   ansible.builtin.template:
